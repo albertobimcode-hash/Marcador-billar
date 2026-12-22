@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Control Marcador Billar</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #0f141c;
+    color: #fff;
+    padding: 16px;
+    max-width: 520px;
+    margin: 0 auto;
+  }
+  h2 { text-align: center; font-size: 18px; color: #00d2ff; margin-bottom: 16px; }
+  .card {
+    background: #1a2230;
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  label { display: block; font-size: 12px; color: #9aa4b2; margin-bottom: 4px; }
+  input, select {
+    width: 100%;
+    padding: 10px;
+    border-radius: 6px;
+    border: 1px solid #2e3b52;
+    background: #0f141c;
+    color: #fff;
+    font-size: 16px;
+    margin-bottom: 10px;
+  }
+  .row { display: flex; gap: 10px; }
+  .row > div { flex: 1; }
+  .score-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .score-val {
+    font-size: 32px;
+    font-weight: 800;
+    min-width: 50px;
+    text-align: center;
+  }
+  button {
+    border: none;
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    color: #fff;
+  }
+  .btn-plus { background: #10b981; flex: 1; font-size: 22px; }
+  .btn-minus { background: #ef4444; width: 60px; font-size: 22px; }
+  .btn-save { background: #00d2ff; color: #0b0e14; width: 100%; margin-top: 4px; }
+  .btn-swap { background: #6366f1; width: 100%; margin-top: 8px; }
+  .btn-reset { background: #475569; width: 100%; margin-top: 8px; }
+</style>
+</head>
+<body>
+
+<h2>🎱 Control de Marcador</h2>
+
+<div class="card">
+  <div class="row">
+    <div>
+      <label>Modalidad</label>
+      <select id="gameType">
+        <option value="9-BALL">9-BALL</option>
+        <option value="8-BALL">8-BALL</option>
+        <option value="10-BALL">10-BALL</option>
+      </select>
+    </div>
+    <div>
+      <label>Race To</label>
+      <input type="number" id="raceTo" value="7" min="1">
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <label>Jugador 1 (Izquierda)</label>
+  <div class="row">
+    <div style="flex: 2.5;"><input type="text" id="p1Name" placeholder="Nombre"></div>
+    <div style="flex: 1;"><input type="text" id="p1Flag" placeholder="🇪🇸"></div>
+  </div>
+  <div class="score-box">
+    <button class="btn-minus" onclick="changeScore(1, -1)">−</button>
+    <div class="score-val" id="p1Score">0</div>
+    <button class="btn-plus" onclick="changeScore(1, 1)">+1</button>
+  </div>
+</div>
+
+<div class="card">
+  <label>Jugador 2 (Derecha)</label>
+  <div class="row">
+    <div style="flex: 2.5;"><input type="text" id="p2Name" placeholder="Nombre"></div>
+    <div style="flex: 1;"><input type="text" id="p2Flag" placeholder="🇬🇧"></div>
+  </div>
+  <div class="score-box">
+    <button class="btn-minus" onclick="changeScore(2, -1)">−</button>
+    <div class="score-val" id="p2Score">0</div>
+    <button class="btn-plus" onclick="changeScore(2, 1)">+1</button>
+  </div>
+</div>
+
+<button class="btn-save" onclick="saveData()">Actualizar Nombres / Race To</button>
+<button class="btn-swap" onclick="swapPlayers()">⇄ Intercambiar Lados</button>
+<button class="btn-reset" onclick="resetScores()">Poner Marcador a 0 - 0</button>
+
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+<script>
+  // PEGA AQUÍ LA MISMA CONFIGURACIÓN DE FIREBASE
+const firebaseConfig = {
+  apiKey: "AIzaSyAe2ovv-VdCfx1xa1A6XNFqkIm5ina5z4Y",
+  authDomain: "marcador-prism.firebaseapp.com",
+  databaseURL: "https://marcador-prism-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "marcador-prism",
+  storageBucket: "marcador-prism.firebasestorage.app",
+  messagingSenderId: "28769954941",
+  appId: "1:28769954941:web:5e5eec979e73194acd1514",
+  measurementId: "G-V9FYRECGTE"
+};
+
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.database().ref('mesa1');
+
+  let state = {
+    p1Name: 'JUGADOR 1', p1Flag: '🇪🇸', p1Score: 0,
+    p2Name: 'JUGADOR 2', p2Flag: '🇬🇧', p2Score: 0,
+    raceTo: 7, gameType: '9-BALL'
+  };
+
+  db.on('value', (snap) => {
+    const val = snap.val();
+    if (!val) return;
+    state = { ...state, ...val };
+    document.getElementById('p1Name').value = state.p1Name;
+    document.getElementById('p1Flag').value = state.p1Flag;
+    document.getElementById('p1Score').textContent = state.p1Score;
+    document.getElementById('p2Name').value = state.p2Name;
+    document.getElementById('p2Flag').value = state.p2Flag;
+    document.getElementById('p2Score').textContent = state.p2Score;
+    document.getElementById('raceTo').value = state.raceTo;
+    document.getElementById('gameType').value = state.gameType;
+  });
+
+  function push() { db.set(state); }
+
+  function saveData() {
+    state.p1Name = document.getElementById('p1Name').value;
+    state.p1Flag = document.getElementById('p1Flag').value;
+    state.p2Name = document.getElementById('p2Name').value;
+    state.p2Flag = document.getElementById('p2Flag').value;
+    state.raceTo = parseInt(document.getElementById('raceTo').value) || 7;
+    state.gameType = document.getElementById('gameType').value;
+    push();
+  }
+
+  function changeScore(player, delta) {
+    if (player === 1) state.p1Score = Math.max(0, state.p1Score + delta);
+    if (player === 2) state.p2Score = Math.max(0, state.p2Score + delta);
+    push();
+  }
+
+  function swapPlayers() {
+    const tmp = { n: state.p1Name, f: state.p1Flag, s: state.p1Score };
+    state.p1Name = state.p2Name; state.p1Flag = state.p2Flag; state.p1Score = state.p2Score;
+    state.p2Name = tmp.n; state.p2Flag = tmp.f; state.p2Score = tmp.s;
+    push();
+  }
+
+  function resetScores() {
+    state.p1Score = 0; state.p2Score = 0;
+    push();
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Marcador Billar - Overlay</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: transparent;
+    font-family: 'Montserrat', sans-serif;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    height: 100vh;
+    padding-bottom: 36px;
+  }
+
+  .scoreboard {
+    display: flex;
+    align-items: stretch;
+    background: linear-gradient(180deg, #141923 0%, #0b0e14 100%);
+    border-radius: 6px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.75);
+    border-bottom: 3px solid #00d2ff;
+    overflow: hidden;
+    color: #fff;
+    font-size: 20px;
+    letter-spacing: 0.5px;
+  }
+
+  .player {
+    display: flex;
+    align-items: center;
+    padding: 0 18px;
+    min-width: 240px;
+    height: 54px;
+    gap: 12px;
+  }
+  .player.left { justify-content: flex-end; }
+  .player.right { justify-content: flex-start; }
+
+  .flag {
+    font-size: 26px;
+    line-height: 1;
+  }
+  .name {
+    font-weight: 700;
+    text-transform: uppercase;
+    white-space: nowrap;
+    font-size: 19px;
+  }
+
+  .score {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #ffffff;
+    color: #0b0e14;
+    font-weight: 800;
+    font-size: 26px;
+    min-width: 56px;
+    padding: 0 10px;
+  }
+
+  .center {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background: #1d2533;
+    padding: 0 18px;
+    min-width: 110px;
+    border-left: 1px solid rgba(255,255,255,0.1);
+    border-right: 1px solid rgba(255,255,255,0.1);
+  }
+  .race-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: #00d2ff;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+  .race-num {
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+  .game-tag {
+    font-size: 9px;
+    color: #9aa4b2;
+    font-weight: 600;
+    text-transform: uppercase;
+    margin-top: 1px;
+  }
+</style>
+</head>
+<body>
+
+<div class="scoreboard">
+  <div class="player left">
+    <span class="name" id="p1-name">JUGADOR 1</span>
+    <span class="flag" id="p1-flag">🇪🇸</span>
+  </div>
+  <div class="score" id="p1-score">0</div>
+
+  <div class="center">
+    <span class="race-label">RACE TO</span>
+    <span class="race-num" id="race-to">7</span>
+    <span class="game-tag" id="game-type">9-BALL</span>
+  </div>
+
+  <div class="score" id="p2-score">0</div>
+  <div class="player right">
+    <span class="flag" id="p2-flag">🇬🇧</span>
+    <span class="name" id="p2-name">JUGADOR 2</span>
+  </div>
+</div>
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+<script>
+  // PEGA AQUÍ TU CONFIGURACIÓN DE FIREBASE
+  const firebaseConfig = {
+  apiKey: "AIzaSyAe2ovv-VdCfx1xa1A6XNFqkIm5ina5z4Y",
+  authDomain: "marcador-prism.firebaseapp.com",
+  databaseURL: "https://marcador-prism-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "marcador-prism",
+  storageBucket: "marcador-prism.firebasestorage.app",
+  messagingSenderId: "28769954941",
+  appId: "1:28769954941:web:5e5eec979e73194acd1514",
+  measurementId: "G-V9FYRECGTE"
+};
+
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.database().ref('mesa1');
+
+  function render(data) {
+    if (!data) return;
+    document.getElementById('p1-name').textContent = data.p1Name || 'JUGADOR 1';
+    document.getElementById('p1-flag').textContent = data.p1Flag || '🇪🇸';
+    document.getElementById('p1-score').textContent = data.p1Score ?? 0;
+
+    document.getElementById('p2-name').textContent = data.p2Name || 'JUGADOR 2';
+    document.getElementById('p2-flag').textContent = data.p2Flag || '🇬🇧';
+    document.getElementById('p2-score').textContent = data.p2Score ?? 0;
+
+    document.getElementById('race-to').textContent = data.raceTo ?? 7;
+    document.getElementById('game-type').textContent = data.gameType || '9-BALL';
+  }
+
+  db.on('value', (snapshot) => {
+    render(snapshot.val());
+  });
+</script>
+</body>
+</html>
